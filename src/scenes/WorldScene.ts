@@ -12,13 +12,14 @@ const DEFAULT_SETTINGS: GameSettings = { zoom: 1.12, highDetails: true, showMini
 export class WorldScene extends Phaser.Scene {
   private player!: Player;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private cursors!: Phaser.Input.Keyboard.CursorKeys;
+  private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private destination: Phaser.GameObjects.Graphics | null = null;
   private hud!: Phaser.GameObjects.Container;
   private hudText!: Phaser.GameObjects.Text;
   private healthBar!: Phaser.GameObjects.Graphics;
   private manaBar!: Phaser.GameObjects.Graphics;
   private minimap!: Phaser.GameObjects.Container;
+  private minimapMarker: Phaser.GameObjects.Arc | null = null;
   private readonly mapSize = 36;
   private readonly origin = { x: 0, y: 0 };
   private character!: CharacterData;
@@ -38,7 +39,7 @@ export class WorldScene extends Phaser.Scene {
     this.character = data.character;
     this.initialSave = data.save;
     const saved = data.save?.world_state?.settings;
-    if (saved && typeof saved === "object") this.settings = { ...this.settings, ...(saved as Partial<GameSettings>) };
+    if (saved && typeof saved === "object") this.settings = { ...(saved as Partial<GameSettings>), ...this.loadSettings() };
     this.isNight = Boolean(data.save?.world_state?.isNight);
   }
 
@@ -224,7 +225,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private drawRiverBridge() {
-    const p = toScreen(28, 19, this.origin.x, this.origin.y); const g = this.add.graphics();
+    const riverX = 28 + Math.sin(19 * 0.27) * 2.2 + Math.sin(19 * 0.61) * 0.65;
+    const p = toScreen(riverX, 19, this.origin.x, this.origin.y); const g = this.add.graphics();
     g.fillStyle(0x493725, 1); g.fillRect(p.x - 13, p.y - 27, 26, 54);
     g.fillStyle(0x9b754a, 1); for (let i = -2; i <= 2; i++) g.fillRect(p.x - 12, p.y + i*8 - 2, 24, 4);
     g.lineStyle(2, 0x4c3828, 1); g.lineBetween(p.x - 15, p.y - 25, p.x - 15, p.y + 25); g.lineBetween(p.x + 15, p.y - 25, p.x + 15, p.y + 25);
@@ -299,12 +301,12 @@ export class WorldScene extends Phaser.Scene {
 
   private updateMinimapMarker() {
     if (!this.minimap || !this.player) return;
-    let marker = this.minimap.getByName("player-marker") as Phaser.GameObjects.Arc | null;
+    let marker = this.minimapMarker;
     const grid = toGrid(this.player.x, this.player.y, this.origin.x, this.origin.y);
     const x = 7 + Phaser.Math.Clamp(grid.x, 0, this.mapSize - 1) * 3.45 + 1.7;
     const y = 7 + Phaser.Math.Clamp(grid.y, 0, this.mapSize - 1) * 3.45 + 1.7;
     if (marker) marker.setPosition(x, y);
-    else { marker = this.add.circle(x, y, 3.2, 0xffe6a1, 1).setStrokeStyle(1, 0x30291a).setName("player-marker"); this.minimap.add(marker); }
+    else { marker = this.add.circle(x, y, 3.2, 0xffe6a1, 1).setStrokeStyle(1, 0x30291a); this.minimapMarker = marker; this.minimap.add(marker); }
   }
 
   private layoutHUD() {
