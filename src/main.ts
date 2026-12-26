@@ -43,8 +43,24 @@ function showAuth(message = "", mode: "login" | "signup" = "login") {
     </form>
     <div class="auth-message" role="status">${escapeHtml(message)}</div>
     <button class="text-button" id="switch-mode">${signup ? "Masz już konto? Zaloguj się" : "Nie masz konta? Utwórz je"}</button>
+    ${!signup ? '<button class="text-button" id="resend-confirmation" type="button">Wyślij ponownie e-mail aktywacyjny</button>' : ""}
   `);
   overlay.querySelector<HTMLButtonElement>("#switch-mode")!.onclick = () => showAuth("", signup ? "login" : "signup");
+  overlay.querySelector<HTMLButtonElement>("#resend-confirmation")?.addEventListener("click", async () => {
+    const email = (overlay.querySelector<HTMLInputElement>('input[name="email"]')?.value || "").trim();
+    const status = overlay.querySelector<HTMLElement>(".auth-message")!;
+    if (!email) {
+      status.textContent = "Najpierw wpisz adres e-mail w polu powyżej.";
+      return;
+    }
+    const resend = overlay.querySelector<HTMLButtonElement>("#resend-confirmation")!;
+    resend.disabled = true;
+    const { error } = await supabase!.auth.resend({ type: "signup", email });
+    status.textContent = error
+      ? "Nie udało się wysłać wiadomości: " + error.message
+      : "Wysłaliśmy nowy link aktywacyjny. Sprawdź skrzynkę odbiorczą i folder SPAM.";
+    resend.disabled = false;
+  });
   overlay.querySelector<HTMLFormElement>("#auth-form")!.onsubmit = async (event) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
