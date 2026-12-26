@@ -14,7 +14,7 @@ export class Player extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  moveTo(x: number, y: number) {
+  moveToPoint(x: number, y: number) {
     this.scene.tweens.killTweensOf(this);
     const distance = Phaser.Math.Distance.Between(this.x, this.y, x, y);
     this.scene.tweens.add({
