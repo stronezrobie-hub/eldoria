@@ -55,7 +55,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.hud = this.add.text(18, 18,
-      "ELDORIA  /  KRONIKI UPADŁEGO KRÓLESTWA\nZIELONE DOLINY  •  REGION STARTOWY\n\nPOZIOM 1     ♥ 100/100     EXP 0/100\nWASD / STRZAŁKI — RUCH   •   KLIKNIJ TEREN — IDŹ",
+      `ELDORIA  /  KRONIKI UPADŁEGO KRÓLESTWA\nZIELONE DOLINY  •  REGION STARTOWY\n\n${this.character.name} · ${this.character.class.toUpperCase()}\nPOZIOM ${this.character.level}     ♥ ${this.character.health}/${this.character.max_health}     EXP ${this.character.experience}\nWASD / STRZAŁKI — RUCH   •   KLIKNIJ TEREN — IDŹ`,
       {
         fontFamily: "monospace",
         fontSize: "12px",
@@ -80,6 +80,7 @@ export class WorldScene extends Phaser.Scene {
     this.scale.on("resize", () => {
       this.hud.setPosition(18, 18);
     });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { void this.saveProgress(); });
   }
 
   private drawWorld() {
