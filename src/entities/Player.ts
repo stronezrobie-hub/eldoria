@@ -9,7 +9,7 @@ export class Player extends Phaser.GameObjects.Container {
 
     // Hand-built pixel-art adventurer texture: no external assets required.
     if (!scene.textures.exists("eldoria-hero")) {
-      const art = scene.make.graphics({ x: 0, y: 0, add: false });
+      const art = scene.add.graphics();
       const px = (x: number, y: number, w: number, h: number, color: number) => {
         art.fillStyle(color, 1);
         art.fillRect(x, y, w, h);
