@@ -29,6 +29,8 @@ export class WorldScene extends Phaser.Scene {
   private settings: GameSettings = this.loadSettings();
   private settingsPanel: Phaser.GameObjects.Container | null = null;
   private waterEffects: Phaser.GameObjects.Graphics[] = [];
+  private ambientMotes: Phaser.GameObjects.Arc[] = [];
+  private campfireGlow: Phaser.GameObjects.Arc | null = null;
   private worldClock = 0;
   private dayTint!: Phaser.GameObjects.Rectangle;
   private isNight = false;
@@ -94,8 +96,11 @@ export class WorldScene extends Phaser.Scene {
       const water = this.isWaterTile(x, y) || this.isRiverTile(x, y);
       const path = !water && this.isPathTile(x, y);
       const shore = !water && this.isShoreTile(x, y);
-      const palette = [0x527b50, 0x5d8656, 0x648d5e, 0x598253, 0x4e764d];
-      const color = water ? (seed % 2 ? 0x386d74 : 0x315f68) : path ? (seed % 2 ? 0xa18a60 : 0x927c55) : shore ? 0x78885a : palette[seed % palette.length];
+      const meadow = [0x527b50, 0x5d8656, 0x648d5e, 0x598253, 0x4e764d];
+      const deepGrove = [0x405f43, 0x496b48, 0x4b7049, 0x3e6042];
+      const sunlitGrass = [0x718653, 0x788d58, 0x66804f, 0x82915b];
+      const biome = x > 29 && y < 15 ? deepGrove : x < 13 && y > 20 ? sunlitGrass : meadow;
+      const color = water ? (seed % 2 ? 0x386d74 : 0x315f68) : path ? (seed % 2 ? 0xa18a60 : 0x927c55) : shore ? 0x78885a : biome[seed % biome.length];
       const points = [
         new Phaser.Math.Vector2(p.x, p.y - TILE_H / 2),
         new Phaser.Math.Vector2(p.x + TILE_W / 2, p.y),
@@ -128,6 +133,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawWaystone();
     this.drawRuins();
     this.drawCamp();
+    this.createWorldAtmosphere();
   }
 
   private hash(x: number, y: number) {
@@ -180,6 +186,7 @@ export class WorldScene extends Phaser.Scene {
     g.fillRect(x - 6*s, y - 73*s, 12*s, 12*s);
     g.fillStyle(0x58864c, 1); g.fillRect(x - 11*s, y - 62*s, 8*s, 6*s); g.fillRect(x + 5*s, y - 49*s, 8*s, 5*s);
     g.fillStyle(0x91aa5b, 0.85); g.fillRect(x - 8*s, y - 68*s, 4*s, 3*s);
+    g.fillStyle(0x9ab56a, 0.42); g.fillRect(x + 9*s, y - 60*s, 5*s, 3*s); g.fillRect(x - 16*s, y - 47*s, 4*s, 3*s);
     g.setDepth(y + 22);
   }
 
@@ -256,6 +263,24 @@ export class WorldScene extends Phaser.Scene {
     g.fillStyle(0x64452e, 1); g.fillRect(p.x-13,p.y-3,27,5); g.fillRect(p.x-8,p.y-8,18,5);
     g.fillStyle(0xd07837, 1); g.fillTriangle(p.x,p.y-22,p.x-9,p.y-1,p.x+9,p.y-1);
     g.fillStyle(0xf0c56c, 1); g.fillTriangle(p.x,p.y-16,p.x-4,p.y-2,p.x+4,p.y-2); g.setDepth(p.y + 16);
+  }
+
+  private createWorldAtmosphere() {
+    // Delikatne świetliki nadają dolinom życia, bez ciężkich efektów cząsteczkowych.
+    for (let i = 0; i < 26; i++) {
+      const seed = this.hash(i * 17 + 3, i * 29 + 11);
+      const gx = 2 + (seed % (this.mapSize - 4));
+      const gy = 3 + ((seed >>> 8) % (this.mapSize - 6));
+      if (this.isWaterTile(gx, gy) || this.isRiverTile(gx, gy)) continue;
+      const p = toScreen(gx, gy, this.origin.x, this.origin.y);
+      const mote = this.add.circle(p.x + (seed % 19) - 9, p.y - 12 - (seed % 24), 1.5 + (seed % 3) * 0.35, 0xf3d98c, 0.12)
+        .setDepth(4500 + p.y);
+      this.ambientMotes.push(mote);
+      this.tweens.add({ targets: mote, alpha: { from: 0.08, to: 0.78 }, scale: { from: 0.7, to: 1.45 }, y: mote.y - 7 - (seed % 8), duration: 1300 + (seed % 1700), yoyo: true, repeat: -1, delay: seed % 1200, ease: "Sine.easeInOut" });
+    }
+    const camp = toScreen(17, 25, this.origin.x, this.origin.y);
+    this.campfireGlow = this.add.circle(camp.x, camp.y - 9, 34, 0xff9b43, 0.08).setDepth(camp.y + 14);
+    this.tweens.add({ targets: this.campfireGlow, alpha: { from: 0.06, to: 0.2 }, scale: { from: 0.85, to: 1.18 }, duration: 620, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   }
 
   private createHUD() {
