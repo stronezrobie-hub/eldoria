@@ -260,7 +260,13 @@ export class WorldScene extends Phaser.Scene {
     this.destination.fillEllipse(x, y + 3, 27, 11);
   }
 
-  update(_time: number, delta: number) {\n    this.saveElapsed += delta;\n    if (this.saveElapsed >= 8000) {\n      this.saveElapsed = 0;\n      void this.saveProgress();\n    }
+  update(_time: number, delta: number) {
+    this.saveElapsed += delta;
+    if (this.saveElapsed >= 8000) {
+      this.saveElapsed = 0;
+      void this.saveProgress();
+    }
+
     const direction = new Phaser.Math.Vector2(
       Number(this.keys.D.isDown || this.cursors.right.isDown) - Number(this.keys.A.isDown || this.cursors.left.isDown),
       Number(this.keys.S.isDown || this.cursors.down.isDown) - Number(this.keys.W.isDown || this.cursors.up.isDown)
@@ -277,18 +283,21 @@ export class WorldScene extends Phaser.Scene {
     }
     this.player.setDepth(this.player.y + 30);
   }
-}
 
   private async saveProgress() {
-    if (!supabase || !this.character || this.isSaving) return;
+    if (!supabase || !this.character || this.isSaving || !this.player) return;
     this.isSaving = true;
-    const { error } = await supabase.from("game_saves").upsert({
-      character_id: this.character.id,
-      position_x: this.player.x,
-      position_y: this.player.y,
-      current_region: "green_valleys",
-      world_state: { cameraZoom: this.cameras.main.zoom }
-    }, { onConflict: "character_id" });
-    if (error) console.warn("Eldoria: nie udało się zapisać postępu", error.message);
-    this.isSaving = false;
+    try {
+      const { error } = await supabase.from("game_saves").upsert({
+        character_id: this.character.id,
+        position_x: this.player.x,
+        position_y: this.player.y,
+        current_region: "green_valleys",
+        world_state: { cameraZoom: this.cameras.main.zoom }
+      }, { onConflict: "character_id" });
+      if (error) console.warn("Eldoria: nie udało się zapisać postępu", error.message);
+    } finally {
+      this.isSaving = false;
+    }
   }
+}
