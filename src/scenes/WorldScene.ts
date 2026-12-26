@@ -1,6 +1,10 @@
 import Phaser from "phaser";
 import { Player } from "../entities/Player";
 import { toScreen, toGrid, TILE_W, TILE_H } from "../core/Iso";
+import { supabase } from "../lib/supabase";
+
+type CharacterData = { id: string; name: string; class: string; level: number; experience: number; health: number; max_health: number; mana: number; max_mana: number };
+type SaveData = { position_x: number; position_y: number; current_region: string; world_state: Record<string, unknown> };
 
 export class WorldScene extends Phaser.Scene {
   private player!: Player;
@@ -10,6 +14,15 @@ export class WorldScene extends Phaser.Scene {
   private hud!: Phaser.GameObjects.Text;
   private readonly mapSize = 22;
   private readonly origin = { x: 0, y: 0 };
+  private character!: CharacterData;
+  private initialSave: SaveData | null = null;
+  private saveElapsed = 0;
+  private isSaving = false;
+
+  init(data: { character: CharacterData; save: SaveData | null }) {
+    this.character = data.character;
+    this.initialSave = data.save;
+  }
 
   constructor() {
     super("World");
@@ -19,7 +32,10 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor("#172526");
     this.drawWorld();
 
-    const start = toScreen(10, 10, this.origin.x, this.origin.y);
+    const fallbackStart = toScreen(10, 10, this.origin.x, this.origin.y);
+    const start = this.initialSave
+      ? { x: this.initialSave.position_x, y: this.initialSave.position_y }
+      : fallbackStart;
     this.player = new Player(this, start.x, start.y);
     this.player.setDepth(start.y + 30);
     this.cameras.main.startFollow(this.player, true, 0.08, 0.08);
@@ -244,7 +260,7 @@ export class WorldScene extends Phaser.Scene {
     this.destination.fillEllipse(x, y + 3, 27, 11);
   }
 
-  update(_time: number, delta: number) {
+  update(_time: number, delta: number) {\n    this.saveElapsed += delta;\n    if (this.saveElapsed >= 8000) {\n      this.saveElapsed = 0;\n      void this.saveProgress();\n    }
     const direction = new Phaser.Math.Vector2(
       Number(this.keys.D.isDown || this.cursors.right.isDown) - Number(this.keys.A.isDown || this.cursors.left.isDown),
       Number(this.keys.S.isDown || this.cursors.down.isDown) - Number(this.keys.W.isDown || this.cursors.up.isDown)
@@ -262,3 +278,17 @@ export class WorldScene extends Phaser.Scene {
     this.player.setDepth(this.player.y + 30);
   }
 }
+
+  private async saveProgress() {
+    if (!supabase || !this.character || this.isSaving) return;
+    this.isSaving = true;
+    const { error } = await supabase.from("game_saves").upsert({
+      character_id: this.character.id,
+      position_x: this.player.x,
+      position_y: this.player.y,
+      current_region: "green_valleys",
+      world_state: { cameraZoom: this.cameras.main.zoom }
+    }, { onConflict: "character_id" });
+    if (error) console.warn("Eldoria: nie udało się zapisać postępu", error.message);
+    this.isSaving = false;
+  }
