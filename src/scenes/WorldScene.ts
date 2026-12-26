@@ -34,7 +34,7 @@ export class WorldScene extends Phaser.Scene {
       grid.y = Phaser.Math.Clamp(grid.y, 0, this.mapSize - 1);
       const point = toScreen(grid.x, grid.y, this.origin.x, this.origin.y);
       this.moveTarget = new Phaser.Math.Vector2(point.x, point.y);
-      this.player.moveTo(point.x, point.y);
+      this.player.moveToPoint(point.x, point.y);
       this.drawDestination(point.x, point.y);
     });
 
