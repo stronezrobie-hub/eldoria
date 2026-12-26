@@ -491,7 +491,14 @@ export class WorldScene extends Phaser.Scene {
   private layoutHotbar() {
     if (!this.hotbar) return;
     this.hotbar.setPosition(this.scale.width / 2, this.scale.height - 34);
-    this.hotbarSlots.forEach((slot, i) => slot.setPosition((i - 2) * 100, 0));
+    const compact = this.scale.width < 600;
+    const slotWidth = compact ? 66 : 92;
+    const spacing = compact ? 70 : 100;
+    this.hotbarSlots.forEach((slot, i) => {
+      slot.setFixedSize(slotWidth, 40);
+      slot.setFontSize(compact ? "8px" : "10px");
+      slot.setPosition((i - 2) * spacing, 0);
+    });
     if (this.actionHint) this.actionHint.setPosition(this.scale.width / 2, this.scale.height - 78);
   }
 
@@ -499,6 +506,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.inventoryPanel) { this.inventoryPanel.destroy(true); this.inventoryPanel = null; return; }
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(21000);
     this.inventoryPanel = panel;
+    panel.setScale(Math.min(1, (this.scale.width - 24) / 470, (this.scale.height - 24) / 380));
     const bg = this.add.graphics(); bg.fillStyle(0x09120f, 0.97); bg.lineStyle(2, 0xb99c62, 0.9);
     bg.fillRoundedRect(-225, -180, 450, 360, 12); bg.strokeRoundedRect(-225, -180, 450, 360, 12);
     panel.add(bg);
@@ -615,6 +623,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.settingsPanel) { this.settingsPanel.destroy(true); this.settingsPanel = null; return; }
     const panel = this.add.container(this.scale.width / 2, this.scale.height / 2).setScrollFactor(0).setDepth(20000);
     this.settingsPanel = panel;
+    panel.setScale(Math.min(1, (this.scale.width - 24) / 430, (this.scale.height - 24) / 400));
     const bg = this.add.graphics(); bg.fillStyle(0x080f0c, 0.97); bg.lineStyle(2, 0xb99a5c, 0.9);
     bg.fillRoundedRect(-205, -190, 410, 380, 12); bg.strokeRoundedRect(-205, -190, 410, 380, 12);
     const heading = this.add.text(0, -160, "USTAWIENIA ELDORII", { fontFamily: "Georgia, serif", fontSize: "21px", color: "#ead7ad", fontStyle: "bold" }).setOrigin(0.5);
