@@ -8,7 +8,7 @@ type SaveData = { position_x: number; position_y: number; current_region: string
 type GameSettings = { zoom: number; highDetails: boolean; showMinimap: boolean; smoothCamera: boolean };
 type ResourceKind = "wood" | "stone" | "herb" | "ore" | "potion";
 type ResourceNode = { id: string; kind: Exclude<ResourceKind, "potion">; x: number; y: number; amount: number; visual: Phaser.GameObjects.Container };
-type EnemyData = { id: string; visual: Phaser.GameObjects.Container; hp: number; maxHp: number; cooldown: number; active: boolean };
+type EnemyData = { id: string; visual: Phaser.GameObjects.Container; bar: Phaser.GameObjects.Graphics; hp: number; maxHp: number; cooldown: number; active: boolean };
 const SETTINGS_KEY = "eldoria-game-settings";
 const DEFAULT_SETTINGS: GameSettings = { zoom: 1.12, highDetails: true, showMinimap: true, smoothCamera: true };
 
@@ -66,6 +66,7 @@ export class WorldScene extends Phaser.Scene {
     this.defeatedEnemies = Array.isArray(world.defeatedEnemies) ? world.defeatedEnemies.filter((v): v is string => typeof v === "string") : [];
     if (typeof world.health === "number") this.character.health = Phaser.Math.Clamp(world.health, 1, this.character.max_health);
     if (typeof world.experience === "number") this.character.experience = Math.max(0, world.experience);
+    if (typeof world.mana === "number") this.character.mana = Phaser.Math.Clamp(world.mana, 0, this.character.max_mana);
   }
 
   private loadSettings(): GameSettings {
@@ -361,11 +362,12 @@ export class WorldScene extends Phaser.Scene {
       art.fillStyle(Phaser.Display.Color.IntegerToColor(spec.color).darken(22).color, 1); art.fillRoundedRect(-9, -34, 18, 14, 4);
       art.fillStyle(0xf4d99a, 1); art.fillRect(-6, -29, 3, 3); art.fillRect(3, -29, 3, 3);
       art.fillStyle(0x302b25, 1); art.fillRect(-8, -4, 6, 8); art.fillRect(2, -4, 6, 8);
-      art.fillStyle(0x202820, 0.95); art.fillRect(-14, -40, 28, 4);
-      art.fillStyle(0x9b443b, 1); art.fillRect(-13, -39, 26, 2);
-      visual.add(art); visual.setDepth(p.y + 22);
+      const bar = this.add.graphics();
+      bar.fillStyle(0x202820, 0.95); bar.fillRect(-14, -40, 28, 5);
+      bar.fillStyle(0x9b443b, 1); bar.fillRect(-13, -39, 26, 3);
+      visual.add([art, bar]); visual.setDepth(p.y + 22);
       this.tweens.add({ targets: visual, scaleX: { from: 0.96, to: 1.04 }, duration: 720 + spec.gx * 11, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-      this.enemies.push({ id: spec.id, visual, hp: spec.hp, maxHp: spec.hp, cooldown: 500, active: true });
+      this.enemies.push({ id: spec.id, visual, bar, hp: spec.hp, maxHp: spec.hp, cooldown: 500, active: true });
     }
   }
 
@@ -397,7 +399,7 @@ export class WorldScene extends Phaser.Scene {
     this.depletedNodes.push(node.id);
     node.visual.destroy();
     this.resourceNodes = this.resourceNodes.filter(item => item.id !== node.id);
-    this.character.experience += 2;
+    this.gainExperience(2);
     this.refreshHUD(); this.updateHotbar(); this.refreshInventoryPanel();
     const names: Record<Exclude<ResourceKind, "potion">, string> = { wood: "drewna", stone: "kamienia", herb: "ziół", ore: "rudy" };
     this.showToast("Zebrano: +" + amount + " " + names[node.kind] + "  ·  +2 EXP");
@@ -417,6 +419,9 @@ export class WorldScene extends Phaser.Scene {
     if (magic) this.character.mana -= 6;
     const damage = this.character.class === "warrior" ? 24 : magic ? 30 : this.character.class === "rogue" ? 21 : 19;
     enemy.hp = Math.max(0, enemy.hp - damage);
+    enemy.bar.clear();
+    enemy.bar.fillStyle(0x202820, 0.95); enemy.bar.fillRect(-14, -40, 28, 5);
+    enemy.bar.fillStyle(0x9b443b, 1); enemy.bar.fillRect(-13, -39, 26 * (enemy.hp / enemy.maxHp), 3);
     this.attackCooldown = 420;
     this.tweens.add({ targets: enemy.visual, alpha: 0.35, yoyo: true, duration: 80, repeat: 1 });
     this.showToast("Cios za " + damage + " obrażeń.");
@@ -424,7 +429,7 @@ export class WorldScene extends Phaser.Scene {
       enemy.active = false; enemy.visual.destroy();
       this.defeatedEnemies.push(enemy.id);
       this.inventory.ore += 1;
-      this.character.experience += 15;
+      this.gainExperience(15);
       this.showToast("Pokonano przeciwnika! +15 EXP · +1 ruda");
       this.updateHotbar(); void this.saveProgress();
     }
@@ -451,6 +456,21 @@ export class WorldScene extends Phaser.Scene {
       }
       enemy.visual.setDepth(enemy.visual.y + 22);
     }
+  }
+
+  private gainExperience(amount: number) {
+    this.character.experience += amount;
+    let levelled = false;
+    while (this.character.experience >= this.character.level * 50) {
+      this.character.experience -= this.character.level * 50;
+      this.character.level += 1;
+      this.character.max_health += 12;
+      this.character.max_mana += 8;
+      this.character.health = this.character.max_health;
+      this.character.mana = this.character.max_mana;
+      levelled = true;
+    }
+    if (levelled) this.showToast("AWANS! Osiągasz poziom " + this.character.level + ".");
   }
 
   private respawnAtCamp() {
@@ -715,10 +735,16 @@ export class WorldScene extends Phaser.Scene {
         world_state: {
           cameraZoom: this.cameras.main.zoom, settings: this.settings, isNight: this.isNight,
           inventory: this.inventory, depletedNodes: this.depletedNodes, defeatedEnemies: this.defeatedEnemies,
-          health: this.character.health, experience: this.character.experience
+          health: this.character.health, mana: this.character.mana, experience: this.character.experience
         }
       }, { onConflict: "character_id" });
       if (error) console.warn("Eldoria: nie udało się zapisać postępu", error.message);
+      const { error: characterError } = await supabase.from("characters").update({
+        level: this.character.level, experience: this.character.experience,
+        health: this.character.health, max_health: this.character.max_health,
+        mana: this.character.mana, max_mana: this.character.max_mana
+      }).eq("id", this.character.id);
+      if (characterError) console.warn("Eldoria: nie udało się zapisać statystyk postaci", characterError.message);
     } finally { this.isSaving = false; }
   }
 }
