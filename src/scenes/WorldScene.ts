@@ -252,7 +252,7 @@ export class WorldScene extends Phaser.Scene {
 
     if (direction.lengthSq() > 0) {
       direction.normalize();
-      this.scene.tweens.killTweensOf(this.player);
+      this.tweens.killTweensOf(this.player);
       const nextX = this.player.x + direction.x * 150 * delta / 1000;
       const nextY = this.player.y + direction.y * 150 * delta / 1000;
       this.player.setPosition(nextX, nextY);
