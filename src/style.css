@@ -34,3 +34,24 @@ body { background: radial-gradient(ellipse at 50% 30%, #263b30 0%, #111a17 65%, 
 .character-class { color:#c9b17c !important; text-transform:uppercase; letter-spacing:.12em; }
 .auth-footer { color:#778276; text-align:center; font-size:10px; letter-spacing:.12em; margin-top:20px; }
 @media(max-width:520px){.auth-panel{padding:27px 22px}.auth-shell{padding:14px}}
+
+/* Premium fantasy presentation */
+#game::after { content:""; position:fixed; inset:0; z-index:5; pointer-events:none; background:radial-gradient(ellipse at center,transparent 54%,rgba(4,10,8,.28) 100%); }
+#game canvas { image-rendering:pixelated; image-rendering:crisp-edges; }
+.auth-shell { backdrop-filter:blur(8px); background:linear-gradient(180deg,rgba(5,10,8,.78),rgba(5,10,8,.94)),radial-gradient(ellipse at 50% 12%,#7b9250 0%,transparent 55%); }
+.auth-panel { border-color:#c3a36a66; background:linear-gradient(145deg,rgba(34,48,39,.98),rgba(10,18,14,.99)); box-shadow:0 28px 100px #000d,inset 0 1px #fff2,0 0 55px #b89a4a12; animation:eldoria-enter .55s cubic-bezier(.2,.8,.2,1) both; }
+.auth-panel:before,.auth-panel:after { width:32px;height:32px; }
+.brand { text-shadow:0 2px 0 #59462a,0 0 28px #d0ad5b55; }
+.gold-button { position:relative; overflow:hidden; box-shadow:0 5px 18px #0005,inset 0 1px #fff5; }
+.gold-button:before { content:""; position:absolute; inset:0; transform:translateX(-120%); background:linear-gradient(105deg,transparent 30%,#fff5 50%,transparent 70%); transition:transform .55s; }
+.gold-button:hover:before { transform:translateX(120%); }
+.auth-form input,.auth-form select { transition:border-color .18s,background .18s,box-shadow .18s; }
+.auth-form input:hover,.auth-form select:hover { background:#101a14; border-color:#a48d5d; }
+.character-choice { transition:transform .16s,border-color .16s,background .16s; }
+.character-choice:hover { transform:translateY(-2px); box-shadow:0 8px 24px #0005; }
+@keyframes eldoria-enter { from { opacity:0; transform:translateY(14px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(max-width:600px) {
+  .auth-shell { padding:12px; }
+  .auth-panel { padding:28px 20px; }
+  .subtitle { letter-spacing:.14em; }
+}
