@@ -15,7 +15,7 @@ let game: Phaser.Game | null = null;
 let activeCharacter: Character | null = null;
 
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
+  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>)[char]!);
 }
 
 function shell(content: string) {
@@ -120,7 +120,7 @@ async function showCharacters() {
     const button = form.querySelector<HTMLButtonElement>("button")!;
     const data = new FormData(form);
     button.disabled = true;
-    const className = String(data.get("class"));
+    const className = String(data.get("class")) as "warrior" | "mage" | "rogue" | "archer";
     const base = {
       warrior: { health: 140, max_health: 140, mana: 35, max_mana: 35, strength: 15, agility: 8, intelligence: 5 },
       mage: { health: 85, max_health: 85, mana: 140, max_mana: 140, strength: 5, agility: 8, intelligence: 16 },
